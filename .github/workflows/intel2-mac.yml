@@ -1,0 +1,60 @@
+
+name: Build Hermes Agent macOS Intel
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Check build tools
+        run: |
+          uname -a
+          python3 --version
+          node --version
+          npm --version
+          xcodebuild -version
+
+      - name: Check Intel architecture
+        run: |
+          uname -m
+          test "$(uname -m)" = "x86_64"
+
+      - name: Check Hermes Desktop source
+        run: |
+          test -f apps/desktop/BUILDING.md
+          test -f apps/desktop/electron-builder.config.cjs
+          echo "Hermes Desktop source found"
+
+      - name: Build Hermes Desktop
+        run: |
+          scripts/build-bundle.sh
+
+      - name: Verify application
+        run: |
+          find apps/desktop -name "*.app" -print
+          find apps/desktop -name "*.dmg" -print
+
+      - name: Package application
+        run: |
+          mkdir -p dist
+          find apps/desktop -name "*.dmg" -exec cp {} dist/ \;
+          find apps/desktop -name "*.zip" -exec cp {} dist/ \;
+          ls -lah dist
+
+      - name: Upload Intel application
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hermes-Agent-macOS-Intel
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14

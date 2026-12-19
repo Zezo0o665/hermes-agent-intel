@@ -1,0 +1,40 @@
+name: Hermes Desktop Intel Mac
+on:
+ workflow_dispatch:
+permissions:
+ contents: read
+jobs:
+ build:
+ name: Build Intel macOS DMG
+ runs-on: macos-15-intel
+ timeout-minutes: 180
+ steps:
+ - name: Checkout repository
+ uses: actions/checkout@v4
+ - name: Verify Intel architecture
+ run: |
+ echo "Checking macOS architecture"
+ uname -m
+ sw_vers
+ test "$(uname -m)" = "x86_64"
+ - name: Install Xcode tools
+ run: |
+ xcode-select -p
+ clang --version
+ - name: Check desktop build configuration
+ run: |
+ test -f apps/desktop/BUILDING.md
+ test -f apps/desktop/electron-builder.config.cjs
+ echo "Desktop build files found"
+ - name: Build Hermes Desktop
+ run: |
+ scripts/build-bundle.sh
+ - name: Upload Intel Mac installer
+ uses: actions/upload-artifact@v4
+ with:
+ name: Hermes-Desktop-Intel-Mac
+ path: |
+ apps/desktop/release/*.dmg
+ apps/desktop/release/*.zip
+ if-no-files-found: error
+ retention-days: 14
